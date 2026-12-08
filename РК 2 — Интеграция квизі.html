@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>РК 2 — Интеграция квизі</title>
+<meta name="claude:search" content="Интеграция пәні бойынша 25 сұрақтан тұратын интерактивті тест (РК 2), қазақ тілінде. Әр сұраққа A, B, C варианттарының бірін таңдап, бірден дұрыс-қатесін көресің, соңында 100 баллдық нәтиже мен қателер тізімі шығады. Google Форма тестінің онлайн квиз нұсқасы.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm exam sheet, clear and encouraging
+   IDEA: a paper answer card with a bubble strip of 25 numbers
+   PICTURE: the question card itself, with the bubble map above it
+   COLOUR and TYPE: white sheet, deep violet ink accent, green/red marks; Noto Sans
+   LAYOUT: one centred column, progress map, card, nav buttons */
+:root{color-scheme:light dark;--bg:light-dark(#f1eefb,#14121c);--card:light-dark(#fff,#1f1c2b);--ink:light-dark(#1b1830,#ece9f7);--mute:light-dark(#5f5a78,#a9a4c2);--line:light-dark(#dcd6f0,#36314a);--acc:light-dark(#5a3fd6,#a895ff);--accs:light-dark(#ece7ff,#2c2547);--ok:light-dark(#1d7a46,#5fd394);--oks:light-dark(#e3f5ea,#173326);--bad:light-dark(#c0392b,#ff8a7d);--bads:light-dark(#fde8e6,#3a1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,48px) 16px 64px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{border-top:8px solid var(--acc);background:var(--card);border-radius:14px;padding:20px 22px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.1;margin:0 0 4px}
+.sub{color:var(--mute);margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-weight:600}
+.stats span b{color:var(--acc)}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;margin:0 0 14px}
+.map button{height:40px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;font-weight:600}
+.map button.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.map button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.map button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+</style>
+<header>
+  <h1>РК 2 — Интеграция</h1>
+  <p class="sub">25 сұрақ · әр сұраққа 4 балл · барлығы 100 балл</p>
+  <div class="stats"><span>Жауап берілді: <b id="sDone">0</b>/25</span><span>Балл: <b id="sScore">0</b></span></div>
+</header>
+<nav class="map" id="map" aria-label="Сұрақтар картасы"></nav>
+
+<style>
+.card{background:var(--card);border-radius:14px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.qn{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14px;font-weight:600;margin-bottom:8px}
+.qt{font-size:clamp(18px,2.6vw,21px);line-height:1.35;font-weight:700;margin:0 0 18px;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:56px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);transition:border-color .15s,background .15s}
+.opt:hover:not(:disabled){border-color:var(--acc);background:var(--accs)}
+.opt:disabled{cursor:default}
+.opt .l{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:700}
+.opt.ok{border-color:var(--ok);background:var(--oks)}.opt.ok .l{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:var(--bads)}.opt.bad .l{background:var(--bad);border-color:var(--bad);color:#fff}
+.fb{margin-top:14px;padding:12px 14px;border-radius:10px;font-weight:600;display:none}
+.fb.ok{display:block;background:var(--oks);color:var(--ok)}.fb.bad{display:block;background:var(--bads);color:var(--bad)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{min-height:46px;padding:0 20px;border-radius:10px;border:2px solid var(--acc);background:transparent;color:var(--acc);font-weight:700}
+.btn.pri{background:var(--acc);color:light-dark(#fff,#14121c)}
+.btn:disabled{opacity:.4;cursor:default}
+</style>
+<main class="card" id="quiz">
+  <div class="qn"><span id="qNum">1-сұрақ</span><span>4 балл</span></div>
+  <p class="qt" id="qText"></p>
+  <div class="opts" id="opts"></div>
+  <div class="fb" id="fb" role="status"></div>
+  <div class="nav">
+    <button class="btn" id="prev">← Алдыңғы</button>
+    <button class="btn pri" id="next">Келесі →</button>
+  </div>
+</main>
+
+<style>
+.res{display:none}
+.big{font-size:clamp(56px,14vw,92px);font-weight:700;line-height:1;color:var(--acc);margin:6px 0}
+.grade{font-size:20px;font-weight:700;margin:0 0 4px}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:14px 0 20px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+h2{font-size:20px;margin:22px 0 10px}
+.rv{border-top:1px solid var(--line);padding:12px 0}
+.rv p{margin:0 0 4px}
+.rv .y{color:var(--bad)}.rv .c{color:var(--ok)}
+.allok{color:var(--ok);font-weight:600}
+</style>
+<section class="card res" id="res">
+  <p class="sub">Нәтиже</p>
+  <div class="big" id="rScore">0</div>
+  <p class="grade" id="rGrade"></p>
+  <p class="sub" id="rLine"></p>
+  <div class="bar"><i id="rBar" style="width:0"></i></div>
+  <div class="nav" style="margin-top:0">
+    <button class="btn" id="review">Сұрақтарға оралу</button>
+    <button class="btn pri" id="restart">Қайта бастау</button>
+  </div>
+  <h2 id="rvH">Қате жауаптар</h2>
+  <div id="rvList"></div>
+</section>
+
+</div>
+
+<script>
+{
+const Q=[
+["Синергетикалық білім берудің ғылыми-әдіснамалық негізін қандай тұжырым сипаттайды?",["Оқу үдерісін тұрақты, тұйық және сызықтық жүйе ретінде қарастыру.","Оқу үдерісін күрделі, ашық және өзін-өзі ұйымдастыратын жүйе ретінде қарастыру.","Оқу үдерісін сыртқы басқаруға ғана тәуелді механикалық жүйе ретінде қарастыру."],1],
+["Синергетикалық оқытудағы бейсызықтық қағидатының педагогикалық мәні неде?",["Білім алушының жеке оқу траекториясын қалыптастыруына және мәселені шешудің бірнеше тәсілін таңдауына мүмкіндік беру.","Барлық білім алушылардың бірыңғай алгоритм бойынша білім меңгеруін қамтамасыз ету.","Оқу нәтижелерін тек берілген ақпаратты қайта жаңғырту арқылы қалыптастыру."],0],
+["Синергетиканың әдіснамалық және эвристикалық қызметі немен сипатталады?",["Ғылыми зерттеуді жекелеген фактілерді сипаттаумен шектеу.","Күрделі жүйелерді зерттеуде тек сандық есептеу әдістерін қолдану.","Күрделі жүйелердің жалпы даму заңдылықтарын анықтау, жаңа ғылыми мәселелерді шешу және олардың даму бағыттарын болжау."],2],
+["Экологиялық білім беруде синергетикалық тәсілді қолданудың ғылыми негізі қандай?",["Табиғи құбылыстарды бір-бірінен тәуелсіз үдерістер ретінде зерттеу.","Табиғат пен қоғамды өзара байланысқан, динамикалық өзгерістерге ұшырайтын біртұтас жүйе ретінде зерттеу.","Экологиялық үдерістерді тек биологиялық заңдылықтар негізінде түсіндіру."],1],
+["Математикалық білім беруде синергетикалық тәсілдің жүзеге асырылуын қандай әрекет сипаттайды?",["Есепті әртүрлі әдістермен шешу, алынған нәтижелерді салыстыру, математикалық дәлелдерді өзара тексеру және ортақ қорытынды жасау.","Математикалық есептерді тек оқытушы ұсынған алгоритм бойынша орындау.","Математикалық заңдылықтарды олардың өзара байланысын анықтамай, дайын формулалар арқылы меңгеру."],0],
+["Жаратылыстану пәндерін кіріктіруде цифрлық технологиялардың негізгі ғылыми-дидактикалық қызметі қандай?",["Әрбір оқу пәнінің мазмұнын дербес цифрлық форматта ұсыну.","Әртүрлі ғылым салаларының деректерін ортақ зерттеу мәселесі аясында біріктіру, модельдеу және талдау.","Пәнаралық зерттеулерді ақпараттық материалдарды визуализациялаумен шектеу."],1],
+["Виртуалды зертхана мен нақты экспериментті үйлестіріп қолданудың ғылыми-әдістемелік маңызы неде?",["Теориялық заңдылықтарды модельдеу, эксперименттік нәтижелерді салыстыру және нақты өлшеу дағдыларын қалыптастыру.","Нақты экспериментті виртуалды модельмен толық алмастыру арқылы өлшеу қателіктерін жою.","Эксперименттік зерттеуді тек теориялық болжамдарды визуализациялау арқылы жүзеге асыру."],0],
+["Цифрлық датчиктерді жаратылыстану-ғылыми зерттеулерде қолданудың негізгі ерекшелігі қандай?",["Зерттелетін құбылыстардың теориялық модельдерін экспериментсіз қалыптастыру.","Физикалық және химиялық шамалардың мәндерін алдын ала берілген математикалық модель бойынша анықтау.","Физикалық және химиялық шамаларды нақты уақыт режимінде өлшеу, деректерді автоматты тіркеу және олардың өзгеру динамикасын талдау."],2],
+["Математикалық модельдеу мен цифрлық эксперименттің өзара байланысы қандай ғылыми қағидатқа негізделеді?",["Математикалық модельді эксперименттік нәтижелерден тәуелсіз қалыптастыру.","Теориялық болжамдарды эксперименттік деректермен тексеру, нәтижелерді салыстыру және қажет болған жағдайда модельді түзету.","Эксперименттік деректерді алдын ала қабылданған математикалық модельге міндетті түрде сәйкестендіру."],1],
+["Жаратылыстану пәндерін кіріктіріп оқытуда жасанды интеллектіні жауапты қолданудың негізгі ғылыми-әдіснамалық талабы қандай?",["Жасанды интеллект ұсынған ақпаратты ғылыми дереккөздермен салыстыру, есептеулердің дұрыстығын тексеру және қорытындыны дербес негіздеу.","Жасанды интеллект қалыптастырған нәтижелерді ғылыми тексерусіз зерттеудің қорытындысы ретінде қабылдау.","Зерттеу гипотезасын қалыптастыру, эксперименттік деректерді талдау және ғылыми қорытынды жасау қызметтерін толығымен жасанды интеллектіге жүктеу."],0],
+["STEM-бағдарлы оқытудың негізгі ғылыми-әдіснамалық ерекшелігі қандай?",["Жаратылыстану ғылымдары мен математиканың мазмұнын бір-бірінен тәуелсіз меңгерту.","Ғылым, технология, инженерия және математиканы нақты практикалық мәселелерді шешу барысында өзара ықпалдастыру.","Білім беру мазмұнын технологиялық құралдарды пайдалану дағдыларын қалыптастырумен шектеу."],1],
+["STEM білім берудегі зерттеушілік оқытудың негізгі әдіснамалық қағидаты қандай?",["Ғылыми мәселені анықтау, гипотеза ұсыну, эксперимент жүргізу және эмпирикалық деректер негізінде қорытынды жасау.","Теориялық заңдылықтарды эксперименттік тексерусіз дайын білім ретінде меңгеру.","Зерттеу нәтижелерін алдын ала белгіленген қорытындыға сәйкестендіру."],0],
+["STEM жобаларында инженерлік жобалау циклінің ғылыми-практикалық мәні неде?",["Инженерлік шешімді эксперименттік сынақтан өткізбей, теориялық есептеулер негізінде қабылдау.","Алдын ала ұсынылған техникалық модельді өзгеріссіз қайта құрастыру.","Мәселені анықтау, балама шешімдерді салыстыру, прототип әзірлеу, сынақтан өткізу және нәтижелер негізінде жетілдіру."],2],
+["STEM-бағдарлы оқытуда дизайн-ойлау технологиясының негізгі ерекшелігі қандай?",["Инженерлік шешімдерді пайдаланушының қажеттіліктерін ескермей әзірлеу.","Пайдаланушының қажеттіліктерін зерттеу, мәселені нақтылау, идея ұсыну, прототип әзірлеу және сынақтан өткізу.","Техникалық өнімнің функционалдық қасиеттерін ескермей, оның сыртқы құрылымын жетілдіру."],1],
+["STEM білім беруде білім алушылардың оқу жетістіктерін кешенді бағалау қандай критерийлерге негізделеді?",["Ғылыми зерттеу әдістерін қолдану, математикалық есептеулер жүргізу, инженерлік шешімдерді негіздеу, командалық жұмыс және рефлексия.","Тек дайын инженерлік өнімнің техникалық сапасы мен сыртқы көрінісін бағалау.","Білім алушылардың теориялық ақпаратты қайта жаңғырту деңгейі мен тапсырманы орындау жылдамдығын бағалау."],0],
+["Болашақ мұғалімдерді даярлаудағы пәнаралық байланыс принципінің негізгі ғылыми-педагогикалық мақсаты қандай?",["Болашақ мұғалімдердің кәсіби даярлығын жекелеген пәндер бойынша теориялық білімді меңгертумен шектеу.","Педагогикалық, психологиялық және арнайы пәндер арасындағы байланысты қамтамасыз ету арқылы тұтас ғылыми дүниетаным мен кәсіби құзыреттілікті қалыптастыру.","Кәсіби-педагогикалық даярлық барысында теориялық білім мен практикалық әрекетті бір-бірінен тәуелсіз ұйымдастыру."],1],
+["Ғылыми дүниетанымның әдіснамалық компоненті қандай қабілеттердің қалыптасуымен сипатталады?",["Ғылыми жетістіктерді адамгершілік, экологиялық және әлеуметтік құндылықтар тұрғысынан бағалау.","Ғылыми фактілерді, ұғымдарды, заңдар мен теорияларды біртұтас білім жүйесі ретінде меңгеру.","Ғылыми танымның принциптерін, логикасын және зерттеу әдістерін түсіну, оларды ғылыми мәселелерді шешуде қолдану."],2],
+["Пәнаралық оқыту барысында зерттеушілік қызығушылықтың қалыптасуын қандай танымдық әрекет сипаттайды?",["Білім алушының өздігінен ғылыми сұрақтар қоюы, гипотеза ұсынуы, деректер жинауы және зерттеу жүргізуге ұмтылуы.","Қызықты ғылыми фактілер мен көрнекі тәжірибелердің әсерінен қысқа мерзімді қызығушылықтың пайда болуы.","Белгілі бір оқу пәнінің мазмұны мен тапсырмаларына тұрақты қызығушылық танытуы."],0],
+["Мұғалімнің интеграциялық құзыреттілігінің әдістемелік-жобалау компонентінің функционалдық мазмұны қандай?",["Пәнаралық оқытудың қажеттілігін түсіну, педагогикалық инновацияларға оң көзқарас таныту және кәсіби ынтымақтастыққа дайын болу.","Ортақ оқу мақсаттарын анықтау, пәнаралық байланыстар картасын құрастыру, интеграцияланған тапсырмалар мен сабақ жоспарларын әзірлеу.","Интеграцияланған оқу нәтижелерін бағалау, педагогикалық шешімдердің тиімділігін талдау және кері байланыс негізінде оқыту үдерісін жетілдіру."],1],
+["Мұғалімнің интеграциялық құзыреттілігінің зерттеушілік деңгейі қандай кәсіби-педагогикалық әрекетпен сипатталады?",["Дайын интеграцияланған оқу материалдарын берілген әдістемелік үлгі бойынша қолдану.","Пәнаралық тапсырмалар мен интеграцияланған сабақ жоспарларын өздігінен құрастыру.","Интеграцияланған оқытудың тиімділігін эмпирикалық деректер негізінде зерттеу және ғылыми тұрғыдан бағалау."],2],
+["Оқу пәндерін интеграциялаудың ғылыми-әдіснамалық негізін қандай шарттар анықтайды?",["Оқу пәндерінің сағат санының, оқыту формаларының және бағалау мерзімдерінің бірдей болуы.","Зерттеу нысандарының ұқсастығы, зерттеу әдістерінің ортақтығы және теориялық заңдылықтардың өзара байланысы.","Оқу пәндерінің терминологиялық жүйесі мен мазмұндық құрылымының толық сәйкестігі."],1],
+["Оқу бағдарламалары мазмұнының үйлеспеуі мәселесін шешудің ғылыми-әдістемелік тұрғыдан тиімді тәсілі қандай?",["Оқу мақсаттарын, алғышарт білімдерді, тақырыптардың оқытылу мерзімдерін және бағалау тәсілдерін салыстырып, өзара байланысты мазмұнды сәйкестендіру.","Пәндердің оқу бағдарламаларын өзгертпей, тақырыптық ұқсастықтары негізінде интеграцияланған тапсырмалар әзірлеу.","Пәнаралық интеграцияны жүзеге асыру үшін барлық пәндердің оқу мақсаттарын жетекші пәннің мазмұнына бағындыру."],0],
+["Пәнаралық интеграция барысында терминологиялық айырмашылықтарды жоюдың ғылыми негізделген тәсілі қандай?",["Ғылыми терминдердің әртүрлі тілдердегі аудармаларын біріздендірумен шектелу.","Бірдей аталатын ғылыми терминдерді барлық пәндерде бірыңғай мағынада қолдану.","Ғылыми ұғымдардың анықтамаларын, пәндік контексін, қолданылу шарттарын, таңбалары мен өлшем бірліктерін нақтылау."],2],
+["Интеграцияланған оқытуды ұйымдастыруда мұғалімдердің пәнаралық ынтымақтастығының негізгі әдіснамалық ерекшелігі қандай?",["Әр мұғалімнің өз пәні бойынша оқу мазмұнын дербес жоспарлап, сабақ соңында нәтижелерді біріктіруі.","Ортақ оқу мақсаттарын анықтау, пәндік үлестерді үйлестіру, бағалау критерийлерін келісу және оқу нәтижелерін бірлесіп талдау.","Интеграцияланған сабақтың мазмұны мен бағалау жүйесін жетекші пән мұғалімінің жеке анықтауы."],1],
+["Интеграцияланған оқыту нәтижелерін кешенді бағалаудың ғылыми-педагогикалық негізі қандай?",["Пәндік білімді, пәнаралық байланыстарды түсінуді, зерттеушілік әрекетті, топтық нәтижені және білім алушының жеке үлесін саралап бағалау.","Интеграцияланған жобаның қорытынды өнімін бірыңғай критерий негізінде бағалау.","Әр пән бойынша теориялық білімді жеке бағалап, олардың арифметикалық орташа мәнін интеграциялық құзыреттіліктің көрсеткіші ретінде қабылдау."],0]
+];
+const L=["A","B","C"],N=Q.length;
+let cur=0,ans=new Array(N).fill(null);
+const $=id=>document.getElementById(id);
+try{const s=JSON.parse(localStorage.getItem("rk2-quiz")||"null");if(s&&Array.isArray(s.a)&&s.a.length===N){ans=s.a;cur=s.c|0}}catch(e){}
+function save(){try{localStorage.setItem("rk2-quiz",JSON.stringify({a:ans,c:cur}))}catch(e){}}
+const score=()=>ans.reduce((s,a,i)=>s+(a===Q[i][2]?4:0),0);
+const done=()=>ans.filter(a=>a!==null).length;
+function drawMap(){
+  $("map").innerHTML=Q.map((q,i)=>{const a=ans[i];const c=a===null?"":(a===q[2]?"ok":"bad");return `<button class="${c}${i===cur&&$("res").style.display!=="block"?" cur":""}" data-i="${i}" aria-label="${i+1}-сұрақ">${i+1}</button>`}).join("");
+  $("sDone").textContent=done();$("sScore").textContent=score();
+}
+function show(){
+  const [t,o,k]=Q[cur],a=ans[cur];
+  $("qNum").textContent=(cur+1)+"-сұрақ / "+N;
+  $("qText").textContent=t;
+  $("opts").innerHTML=o.map((x,j)=>{let c="";if(a!==null){if(j===k)c="ok";else if(j===a)c="bad"}return `<button class="opt ${c}" data-j="${j}" ${a!==null?"disabled":""}><span class="l">${L[j]}</span><span class="t"></span></button>`}).join("");
+  [...$("opts").querySelectorAll(".t")].forEach((el,j)=>el.textContent=o[j]);
+  const fb=$("fb");
+  if(a===null){fb.className="fb";fb.textContent=""}
+  else if(a===k){fb.className="fb ok";fb.textContent="Дұрыс! +4 балл"}
+  else{fb.className="fb bad";fb.textContent="Қате. Дұрыс жауап: "+L[k]}
+  $("prev").disabled=cur===0;
+  $("next").textContent=cur===N-1?"Нәтижені көру":"Келесі →";
+  drawMap();save();
+}
+function results(){
+  $("quiz").style.display="none";$("res").style.display="block";
+  const s=score(),right=s/4;
+  $("rScore").textContent=s;
+  $("rGrade").textContent=s>=90?"Өте жақсы!":s>=70?"Жақсы!":s>=50?"Қанағаттанарлық":"Тағы қайталау керек";
+  $("rLine").textContent=`Дұрыс: ${right} · Қате: ${done()-right} · Жауапсыз: ${N-done()}`;
+  $("rBar").style.width=s+"%";
+  const wrong=Q.map((q,i)=>({q,i,a:ans[i]})).filter(x=>x.a!==x.q[2]);
+  $("rvH").textContent=wrong.length?"Қате және жауапсыз сұрақтар":"Қате жоқ";
+  const box=$("rvList");box.innerHTML="";
+  if(!wrong.length){box.innerHTML='<p class="allok">Барлық 25 сұраққа дұрыс жауап бердің!</p>'}
+  wrong.forEach(x=>{const d=document.createElement("div");d.className="rv";
+    const p1=document.createElement("p");p1.innerHTML="<b></b>";p1.firstChild.textContent=(x.i+1)+". "+x.q[0];
+    const p2=document.createElement("p");p2.className="y";p2.textContent="Сенің жауабың: "+(x.a===null?"жоқ":L[x.a]+") "+x.q[1][x.a]);
+    const p3=document.createElement("p");p3.className="c";p3.textContent="Дұрыс жауап: "+L[x.q[2]]+") "+x.q[1][x.q[2]];
+    d.append(p1,p2,p3);box.append(d)});
+  drawMap();window.scrollTo({top:0,behavior:"smooth"});
+}
+function back(i){$("res").style.display="none";$("quiz").style.display="block";cur=i;show()}
+$("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||ans[cur]!==null)return;ans[cur]=+b.dataset.j;show()});
+$("prev").addEventListener("click",()=>{if(cur>0){cur--;show()}});
+$("next").addEventListener("click",()=>{if(cur<N-1){cur++;show()}else results()});
+$("map").addEventListener("click",e=>{const b=e.target.closest("button");if(b)back(+b.dataset.i)});
+$("review").addEventListener("click",()=>back(0));
+$("restart").addEventListener("click",()=>{ans=new Array(N).fill(null);back(0)});
+document.addEventListener("keydown",e=>{if($("res").style.display==="block")return;
+  const k=e.key.toUpperCase();const m={A:0,B:1,C:2,"1":0,"2":1,"3":2}[k];
+  if(m!==undefined&&ans[cur]===null){ans[cur]=m;show()}
+  else if(e.key==="ArrowRight")$("next").click();else if(e.key==="ArrowLeft")$("prev").click()});
+show();
+}
+</script>
+</body>
+</html>
